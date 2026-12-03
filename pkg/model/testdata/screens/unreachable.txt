@@ -1,0 +1,25 @@
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ kube-node-viewer · Overview                                                                                                                                          │
+│ Context:  demo-down                                                                                                                       f filters     g group by   │
+│ Cluster:  https://api.example.com                                                                                                         s sort        o columns    │
+│ Region:   -                                                                                                                               / search      r resources  │
+│ Nodes:    0 of 0 shown · 0 pods · $0.000/month (global cluster)                                                                           c context     v views      │
+│ View:     Filters: none │ Group: none │ Sort: creation ↓ │ cpu                                                                            ? help       ^e compact    │
+│ Issue:    Unable to connect to demo-down: no such host  full log: ~/.local/state/kube-node-viewer/kube-node-viewer.log                                               │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  0/0 0.0% cpu ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇ $0.000/hour | $0.000/month
+
+  Unable to connect to demo-down: no such host (retrying; c: pick another context)
+                                                                ╭─ Context ──────────────────────────────╮
+                                                                │ Unable to connect to demo-down         │
+                                                                │ no such host                           │
+                                                                │                                        │
+                                                                │ demo-dev                               │
+                                                                │ demo-prod                              │
+                                                                │ demo-staging                           │
+                                                                │ kind-local                             │
+                                                                ├────────────────────────────────────────┤
+                                                                │ ↑/↓: move • enter: switch • esc: close │
+                                                                ╰────────────────────────────────────────╯
+
+

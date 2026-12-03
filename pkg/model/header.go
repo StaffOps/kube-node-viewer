@@ -57,13 +57,21 @@ const ResolvedPrefix = "resolved: "
 
 // recentIssue is the last logged error if it is recent, else empty.
 func (u *UIModel) recentIssue() string {
+	// before load the connection's own state, never a log line
+	// (fix-unable-to-connect R6)
+	if issue, ok := u.connIssue(); ok {
+		return issue
+	}
 	if u.issues == nil {
 		return ""
 	}
 	msg, at := u.issues()
 	// the Clusters screen's members log into the same file; their lines are
-	// not Overview's (clusters-screen R7)
-	if msg == "" || time.Since(at) > issueWindow || u.fl.memberLine(at) {
+	// not Overview's (clusters-screen R7); lines from before the
+	// connection loaded are the previous connection's or this one's
+	// retries (fix-unable-to-connect R7)
+	if msg == "" || time.Since(at) > issueWindow || u.fl.memberLine(at) ||
+		(!u.cw.loadedAt.IsZero() && at.Before(u.cw.loadedAt)) {
 		return ""
 	}
 	return msg

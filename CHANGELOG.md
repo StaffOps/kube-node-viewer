@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- A cluster that cannot be reached no longer prints client-go's errors
+  (`E… reflector.go:… "Failed to watch" …`) over the screen, and the header
+  no longer shows that raw line. The body says `Connecting to <context>…`;
+  when the watches keep failing for 3 seconds before the nodes load, the
+  context picker opens once, headed by the problem (`Unable to connect to
+  <context>`, `No permission to list nodes in <context>`, `Credentials
+  rejected by <context>`, `Credential plugin failed for <context>` or `Cannot
+  load <context>`) with a short reason such as `no such host`, so another
+  context can be picked; the connection keeps retrying and loads if the
+  cluster comes back. What credential plugins print goes to the log file
+  too, and each log line is written once instead of three times.
+
 ## [0.17.0] - 2026-11-18
 
 ### Added

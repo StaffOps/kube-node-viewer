@@ -162,10 +162,18 @@ grace, the heading and reason in both; plus the golden screen `unreachable`._
 system SHALL show it as before, without a restart (the watches keep retrying),
 and the header SHALL stop showing issue lines logged before it loaded.
 
+> **Corrected 2026-12-03 (T6 pty run).** A switch from a context that cannot
+> be reached to one that loads at once left the dead connection's raw
+> `"Failed to watch"` line in the issue row for up to two minutes: the new
+> connection had no error before load, so no cut applied. The cut now applies
+> to every connection: issue lines logged before the connection on screen
+> loaded are not shown (design D5).
+
 _Test: `// fix-unable-to-connect R7` on `TestUnreachableRecovers` (pkg/model):
 the status turns synced with no error while the issue source still returns a
 `"Failed to watch" …` line from before; the next frame shows the nodes and no
-issue; a line logged after the load is shown._
+issue; a line logged after the load is shown; and a switch from a failing
+context to one that loads with no error drops the old raw line too._
 
 **R8** WHEN the user switches with `c` to a context that cannot be reached
 THEN the system SHALL switch to it as today (the previous cluster's watches

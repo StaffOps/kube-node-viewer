@@ -15,6 +15,7 @@ limitations under the License.
 package main
 
 import (
+	"flag"
 	"io"
 	"log"
 	"os"
@@ -83,29 +84,65 @@ func lastLine(s string) string {
 	return stdLogTime.ReplaceAllString(line, "")
 }
 
-// captureLogs sends klog and the standard logger to path (truncated) and to
-// the returned errorLog, until restore is called. If the file can't be opened
-// lines are only kept for the header.
+// captureLogs sends klog, the standard logger and the process's standard
+// error to path (truncated) and to the returned errorLog, until restore is
+// called (fix-unable-to-connect R1, R2). klog copies lines at or above its
+// stderrthreshold to stderr even when it logs elsewhere, and writes an ERROR
+// line once per severity at and below it; both are turned off. fd 2 is
+// pointed at the same file, so credential plugins and runtime messages land
+// there too, sharing the file's offset (design D2). If the file can't be
+// opened, lines are only kept for the header and fd 2 goes to the null
+// device. restore may be called more than once.
 func captureLogs(path string) (l *errorLog, restore func()) {
 	l = &errorLog{}
 	var f *os.File
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err == nil {
-		f, _ = os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+		f, _ = os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC|os.O_APPEND, 0o600)
 	}
 	if f != nil {
 		l.out = f
 	}
+	flags := klogFlags()
+	threshold, oneOutput := flags.Lookup("stderrthreshold").Value.String(), flags.Lookup("one_output").Value.String()
+	_ = flags.Set("stderrthreshold", "FATAL")
+	_ = flags.Set("one_output", "true")
 	klog.LogToStderr(false)
 	klog.SetOutput(l)
 	stdOut := log.Writer()
 	log.SetOutput(l)
-	return l, func() {
-		klog.Flush()
-		klog.SetOutput(os.Stderr)
-		klog.LogToStderr(true)
-		log.SetOutput(stdOut)
-		if f != nil {
-			_ = f.Close()
-		}
+
+	target := f
+	if target == nil {
+		target, _ = os.OpenFile(os.DevNull, os.O_WRONLY, 0)
 	}
+	var restoreStderr func()
+	if target != nil {
+		restoreStderr, _ = redirectStderr(target)
+	}
+	var once sync.Once
+	return l, func() {
+		once.Do(func() {
+			klog.Flush()
+			if restoreStderr != nil {
+				restoreStderr()
+			}
+			klog.SetOutput(os.Stderr)
+			klog.LogToStderr(true)
+			_ = flags.Set("stderrthreshold", threshold)
+			_ = flags.Set("one_output", oneOutput)
+			log.SetOutput(stdOut)
+			if target != nil {
+				_ = target.Close()
+			}
+		})
+	}
+}
+
+// klogFlags gives klog's flags in a set of their own: the values are klog's
+// globals, so setting them here changes klog, without touching the
+// program's command line.
+func klogFlags() *flag.FlagSet {
+	fs := flag.NewFlagSet("klog", flag.ContinueOnError)
+	klog.InitFlags(fs)
+	return fs
 }

@@ -510,8 +510,19 @@ context and the time.
 The kubeconfig contexts, the current one marked. Picking another connects to
 it without restarting: its watches start, the previous cluster's stop, the
 pricing region follows the new cluster, and its saved view comes back.
-Nothing from the previous cluster shows after the switch. A connection error
-stays in the panel and the current cluster keeps running.
+Nothing from the previous cluster shows after the switch. An error reading
+the kubeconfig stays in the panel and the current cluster keeps running.
+
+A cluster that cannot be reached, or whose credentials fail, says so: the body
+reads `Connecting to <context>…`, and when its watches keep failing for 3
+seconds the picker opens by itself, headed by the problem (`Unable to connect
+to <context>`, `No permission to list nodes in <context>`, `Credentials
+rejected by <context>`, `Credential plugin failed for <context>` or `Cannot
+load <context>`) with a short reason such as `no such host`. `esc` closes it
+for that connection, which keeps retrying and loads if the cluster comes back;
+switching with `c` to another context that cannot be reached opens it again.
+The picker does not open on the Clusters screen, whose sections show their
+own errors.
 
 ## Recommendations
 
@@ -998,9 +1009,24 @@ Update the AWS CLI and
 
 **A red `Issue:` line in the header.** The Kubernetes client or pricing
 logged an error, such as a lost connection to the API server; the header
-shows the latest for two minutes. While the TUI runs, those messages go to
-`kube-node-viewer.log` next to the state file (by default
-`~/.local/state/kube-node-viewer/kube-node-viewer.log`), not to the screen.
+shows the latest for two minutes. While the TUI runs, those messages, and
+whatever a kubeconfig credential plugin (`aws eks get-token`,
+`gke-gcloud-auth-plugin`, `kubelogin`) prints, go to `kube-node-viewer.log`
+next to the state file (by default
+`~/.local/state/kube-node-viewer/kube-node-viewer.log`), not to the screen,
+each line once. Before a cluster first loads, the line says what is wrong
+with the connection instead (below).
+
+**`Unable to connect to <context>` (or `Credentials rejected`, `No permission
+to list …`, `Credential plugin failed`).** The cluster's watches failed for 3
+seconds before its nodes loaded; the picker opened so you can pick another
+context. The reason is short; the full error is in the log file. A credential
+plugin that asks for a sign-in (a `kubelogin` device code, an MFA prompt)
+writes its prompt to the log file, not the screen: sign in once with `kubectl
+get nodes` and start the tool again.
+
+**The terminal is blank or garbled after a crash.** Run `reset`, then look at
+the end of the log file above for the error.
 
 **`could not open a new TTY`.** The TUI needs a real terminal; run it directly,
 not through a pipe or a tool without a TTY.

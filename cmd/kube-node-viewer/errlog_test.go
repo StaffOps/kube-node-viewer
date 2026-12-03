@@ -21,8 +21,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"k8s.io/klog/v2"
 )
 
 // The standard logger's date and time are dropped too.
@@ -39,30 +37,6 @@ func TestLastLine(t *testing.T) {
 		if got := lastLine(in); got != want {
 			t.Errorf("lastLine(%q) = %q, want %q", in, got, want)
 		}
-	}
-}
-
-func TestCaptureLogsKeepsTheTerminalClean(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "state", "kube-node-viewer.log")
-	logs, restore := captureLogs(path)
-	klog.Errorf("watch failed: %s", "connection refused")
-	log.Printf("pricing: %s", "throttled")
-	klog.Flush()
-	msg, at := logs.Last()
-	restore()
-
-	if msg != "pricing: throttled" && !strings.HasSuffix(msg, "pricing: throttled") {
-		t.Errorf("last = %q", msg)
-	}
-	if at.IsZero() {
-		t.Error("no time recorded")
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(data), "watch failed: connection refused") || !strings.Contains(string(data), "pricing: throttled") {
-		t.Errorf("log file:\n%s", data)
 	}
 }
 

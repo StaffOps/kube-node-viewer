@@ -234,7 +234,8 @@ func (s *sessions) connect(name string, prices priceFunc, notify func(gen uint64
 func connStatus(c *client.Controller) func() model.ConnStatus {
 	return func() model.ConnStatus {
 		st := c.Status()
-		return model.ConnStatus{Synced: st.Synced, PodsSynced: st.PodsSynced, Err: st.Err}
+		return model.ConnStatus{Synced: st.Synced, PodsSynced: st.PodsSynced, Err: st.Err,
+			Kind: st.Kind, Reason: st.Reason, Resource: st.Resource}
 	}
 }
 

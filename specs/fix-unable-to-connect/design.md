@@ -175,6 +175,11 @@ each connection (a start, a `c` switch, a Clusters-screen `enter`) can open the
 picker once. When a connection that had an error before load loads, the model
 records the time; `recentIssue` drops lines logged before it.
 
+> **Corrected 2026-12-03 (T6 pty run).** The time is recorded when any
+> connection loads, not only one that had an error: after a switch from a dead
+> context, the dead watches' last line is older than the new connection's
+> load, and was shown until the 2-minute window ran out.
+
 **Justification, strongest first**:
 1. `esc` must stick: the watches keep failing every few seconds.
 2. A switch to another dead context is a new decision and gets its picker
@@ -188,6 +193,7 @@ records the time; `recentIssue` drops lines logged before it.
 | Cost | Why acceptable |
 |------|----------------|
 | Another problem logged during the outage (pricing) is dropped from the header too | it is in the log file; pricing logs again on its next failure |
+| A problem logged between a connection's start and its first list (rare: pricing starts on nodes) is not shown | in the log file |
 
 **When this would be wrong**: users want the picker again after closing it
 while the cluster stays down.

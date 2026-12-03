@@ -111,8 +111,16 @@ func main() {
 		starts:       newStartViews(settings.defaultView, settings.lastView),
 	}
 	defer conn.Close()
+	// from here client-go, credential plugins and pricing write to a file,
+	// not the terminal the TUI is about to own, and the header shows the
+	// latest line; the first connection is built inside the capture
+	// (fix-unable-to-connect R3)
+	logFile := filepath.Join(filepath.Dir(state.DefaultPath(homeDir)), "kube-node-viewer.log")
+	logs, restoreLogs := captureLogs(logFile)
+	defer restoreLogs()
 	first, err := conn.Switch(flags.Context)
 	if err != nil {
+		restoreLogs()
 		log.Fatalf("connecting: %s", err)
 	}
 	m.Connect(first)
@@ -132,15 +140,12 @@ func main() {
 	m.SetViews(combinedViews{config: settings.views, state: namedViews{states, saver}})
 	m.SetExportFallback(filepath.Dir(state.DefaultPath(homeDir)))
 
-	// from here the TUI owns the terminal: client-go and pricing messages go
-	// to a file, and the header shows the latest one
-	logFile := filepath.Join(filepath.Dir(state.DefaultPath(homeDir)), "kube-node-viewer.log")
-	logs, restoreLogs := captureLogs(logFile)
 	m.SetIssues(logs.Last, logFile)
 	_, err = program.Run()
+	// the watches and az stop before the terminal gets fd 2 back
+	conn.Close()
 	restoreLogs()
 	if err != nil {
-		conn.Close()
 		saver.Close()
 		log.Fatalf("error running tea: %s", err)
 	}

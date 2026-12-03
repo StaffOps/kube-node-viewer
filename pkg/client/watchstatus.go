@@ -26,6 +26,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
+
+	"github.com/staffops/kube-node-viewer/pkg/model"
 )
 
 // watchStatus holds the last error of one informer (clusters-screen D7). A
@@ -36,19 +38,26 @@ import (
 type watchStatus struct {
 	mu  sync.Mutex
 	err string
+	// kind, reason and resource classify err (fix-unable-to-connect R4, R5)
+	kind     model.ConnErrKind
+	reason   string
+	resource string
 	// unauthorized counts 401s since the last success (D3)
 	unauthorized int
 }
 
 func (s *watchStatus) fail(err error) {
+	kind, reason, resource := Classify(err)
 	s.mu.Lock()
 	s.err = Sanitize(err)
+	s.kind, s.reason, s.resource = kind, reason, resource
 	s.mu.Unlock()
 }
 
 func (s *watchStatus) event() {
 	s.mu.Lock()
 	s.err, s.unauthorized = "", 0
+	s.kind, s.reason, s.resource = "", "", ""
 	s.mu.Unlock()
 }
 
@@ -64,6 +73,13 @@ func (s *watchStatus) get() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.err
+}
+
+// classified is the last error's kind, reason and resource.
+func (s *watchStatus) classified() (model.ConnErrKind, string, string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.kind, s.reason, s.resource
 }
 
 // statusLW is a list/watch that records its errors in status and, for a
