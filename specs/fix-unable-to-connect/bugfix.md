@@ -19,7 +19,8 @@
 > picker opened by hand while the connection fails counts as its picker, so
 > `esc` closes it for good (R4); a 5xx gets a fixed reason and a bare DNS name
 > left in any other reason is replaced, since a proxy's body can name hosts
-> (R5); an x509 name mismatch gets a fixed phrase (R5); a loaded cluster with
+> (R5), program names, version numbers and API groups kept (re-review); an x509
+> name mismatch gets a fixed phrase (R5); a loaded cluster with
 > no nodes keeps `Waiting for update or no nodes found...` (R6).
 
 ## Current behavior
@@ -154,7 +155,7 @@ type names never appear.
 | `… EOF` | `connection closed by the server` |
 | any API status 500 or above (its body can name hosts) | `server error (<code>)` |
 | `x509: certificate is valid for …, not …` | `certificate not valid for the API server's name` |
-| other, with a bare DNS name left after `Sanitize` | the name replaced by `a name` |
+| other, with a bare DNS name left after `Sanitize` (a dotted name whose last label is two or more letters) | the name replaced by `a name`; program names (`kubelogin.exe`, `.cmd`, `.bat`, `.sh`, `.ps1`), version numbers (`TLS 1.2`) and an API group before its version (`client.authentication.k8s.io/v1alpha1`, which names an API, not a server) kept |
 
 _Test: `// fix-unable-to-connect R5` on `TestConnErrorReason` (pkg/client), the
 rows above with real client-go error strings, plus one long unknown error cut

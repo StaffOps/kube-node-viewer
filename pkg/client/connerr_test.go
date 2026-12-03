@@ -91,6 +91,12 @@ func TestConnErrorReason(t *testing.T) {
 			model.ConnErrTransport, "certificate not valid for the API server's name", ""},
 		{"unknown error naming a host", errors.New("proxy refused: upstream gateway.example.com closed"),
 			model.ConnErrOther, "upstream a name closed", ""},
+		{"program name kept", errors.New("starting plugin: kubelogin.exe exited with status 1"),
+			model.ConnErrOther, "kubelogin.exe exited with status 1", ""},
+		{"version number kept", errors.New("handshake: server wants TLS 1.2 only"),
+			model.ConnErrOther, "server wants TLS 1.2 only", ""},
+		{"API group kept", errors.New("exec plugin: invalid apiVersion client.authentication.k8s.io/v1alpha1"),
+			model.ConnErrOther, "invalid apiVersion client.authentication.k8s.io/v1alpha1", ""},
 		{"multi-line error keeps its first line", errors.New("first: problem here\nsecond line\nthird"), model.ConnErrOther, "problem here", ""},
 	}
 	for _, c := range cases {

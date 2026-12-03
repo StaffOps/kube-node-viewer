@@ -55,6 +55,34 @@ var transportMarks = []string{"dial tcp", "no such host", "connection refused", 
 
 var pluginNotFound = regexp.MustCompile(`executable (\S+) not found`)
 
+// hostLike is a dotted name whose last label is at least two letters, the
+// shape of a DNS name; its last label is group 1.
+var hostLike = regexp.MustCompile(`(?i)\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.([a-z]{2,})\b`)
+
+// fileSuffixes end program and script names, not hosts.
+var fileSuffixes = map[string]bool{"exe": true, "cmd": true, "bat": true, "sh": true, "ps1": true}
+
+// stripHosts replaces bare DNS names in a reason with "a name". Version
+// numbers (no letters in the last label), program names (kubelogin.exe) and
+// API groups before a version (client.authentication.k8s.io/v1beta1: the
+// group names an API, not a server) are kept.
+func stripHosts(s string) string {
+	var b strings.Builder
+	last := 0
+	for _, m := range hostLike.FindAllStringSubmatchIndex(s, -1) {
+		start, end := m[0], m[1]
+		suffix := strings.ToLower(s[m[2]:m[3]])
+		if fileSuffixes[suffix] || (end < len(s) && s[end] == '/') {
+			continue
+		}
+		b.WriteString(s[last:start])
+		b.WriteString("a name")
+		last = end
+	}
+	b.WriteString(s[last:])
+	return b.String()
+}
+
 // Classify tells what kind of failure a watch error is, the short reason to
 // show, and for a 403 the resource refused (fix-unable-to-connect R4, R5).
 // The reason never holds the API server URL, host or address.
@@ -121,7 +149,7 @@ func shortReason(err error, first string) string {
 	}
 	// Sanitize removes URLs, addresses and host:port; a bare DNS name left
 	// in an unknown error's text goes too
-	return cutReason(dnsName.ReplaceAllString(line, "a name"))
+	return cutReason(stripHosts(line))
 }
 
 func firstLine(s string) string {

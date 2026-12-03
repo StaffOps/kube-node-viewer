@@ -165,7 +165,9 @@ func TestUnchangedRestoreGivesStderrBack(t *testing.T) {
 }
 
 // The terminal's saved descriptor is close-on-exec, so a credential plugin
-// or az never inherits it (design D2).
+// or az never inherits it (design D2). Other descriptors the test process
+// opens meanwhile may come and go; only new ones are checked, and one of
+// them must be the terminal (the pipe fd 2 pointed at).
 // fix-unable-to-connect R1
 func TestRedirectStderrSavesTheTerminalCloseOnExec(t *testing.T) {
 	open := func() map[int]bool {
@@ -183,24 +185,34 @@ func TestRedirectStderrSavesTheTerminalCloseOnExec(t *testing.T) {
 	}
 	defer f.Close()
 	stderrToPipe(t)
+	var terminal unix.Stat_t
+	if err := unix.Fstat(unix.Stderr, &terminal); err != nil {
+		t.Fatal(err)
+	}
 	before := open()
 	restore, err := redirectStderr(f)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer restore()
-	var added int
+	var saved bool
 	for fd := range open() {
 		if before[fd] {
 			continue
 		}
-		added++
 		flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFD, 0)
-		if err != nil || flags&unix.FD_CLOEXEC == 0 {
-			t.Errorf("fd %d opened by redirectStderr is not close-on-exec (flags %d, %v)", fd, flags, err)
+		if err != nil {
+			continue // closed again meanwhile: not ours
+		}
+		var st unix.Stat_t
+		if unix.Fstat(fd, &st) == nil && st.Dev == terminal.Dev && st.Ino == terminal.Ino {
+			saved = true
+		}
+		if flags&unix.FD_CLOEXEC == 0 {
+			t.Errorf("fd %d opened during redirectStderr is not close-on-exec (flags %d)", fd, flags)
 		}
 	}
-	if added != 1 {
-		t.Errorf("redirectStderr opened %d descriptors, want 1 (the saved terminal)", added)
+	if !saved {
+		t.Error("no new descriptor points at the terminal: the saved fd is missing")
 	}
 }
