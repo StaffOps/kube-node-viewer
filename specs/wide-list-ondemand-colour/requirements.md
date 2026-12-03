@@ -1,6 +1,6 @@
 # Requirements: wide-list-ondemand-colour
 
-> Status: active · Owner: Carlos Gomes · Reviewed: 2026-12-03 (spec-refuter, two rounds; 4 HIGH, 5 MEDIUM, 5 LOW, then 2 MEDIUM, 4 LOW; all applied)
+> Status: active · Owner: Carlos Gomes · Reviewed: 2026-12-03 (spec-refuter, two rounds; 4 HIGH, 5 MEDIUM, 5 LOW, then 2 MEDIUM, 4 LOW; all applied; diff review 2026-12-03: 1 HIGH, 3 MEDIUM, 4 LOW, applied, and it checked R1's corrected wording)
 
 ## Context
 

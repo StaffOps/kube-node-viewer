@@ -41,6 +41,20 @@ func widest(widths []int) int {
 	return w
 }
 
+// edgeWidth is the widest line of out that matches row, failing the test
+// when one is cut with … at the window's edge: fit cuts a line that is too
+// wide to exactly the window, so the width alone cannot tell an overshoot.
+func edgeWidth(t *testing.T, out string, row *regexp.Regexp) int {
+	t.Helper()
+	for _, line := range strings.Split(out, "\n") {
+		plain := ansiCode.ReplaceAllString(line, "")
+		if row.MatchString(plain) && strings.HasSuffix(strings.TrimRight(plain, " "), "…") {
+			t.Errorf("line cut at the edge: %q", plain)
+		}
+	}
+	return widest(rowWidths(out, row))
+}
+
 // rowWidths are the screen widths of the lines of out that match row. A
 // row's trailing blanks are trimmed, so the list's right edge is the widest
 // row.
@@ -61,11 +75,7 @@ func TestNodeRowsFillTheWindow(t *testing.T) {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			u := demoUI(t)
 			u.Update(tea.WindowSizeMsg{Width: width, Height: 60})
-			widths := rowWidths(u.View(), demoRow)
-			if len(widths) == 0 {
-				t.Fatal("no node rows on screen")
-			}
-			if w := widest(widths); w != width {
+			if w := edgeWidth(t, u.View(), demoRow); w != width {
 				t.Errorf("widest node row %d cells wide, want %d", w, width)
 			}
 			if table := u.newNodeTable(u.view.Select(u.stats.Nodes), 0); width == 320 && table.barW <= 60 {
@@ -121,7 +131,7 @@ func TestHiddenColumnSpaceGoesToTheBar(t *testing.T) {
 	if !strings.Contains(out, "1 column hidden") {
 		t.Fatalf("one cell narrower does not hide the label column:\n%s", out)
 	}
-	if w := widest(rowWidths(out, row)); w != full-1 {
+	if w := edgeWidth(t, out, row); w != full-1 {
 		t.Errorf("widest node row %d cells wide with a column hidden, want %d", w, full-1)
 	}
 }
@@ -132,7 +142,7 @@ func TestNarrowWindowCutsRows(t *testing.T) {
 	u := demoUI(t)
 	u.Update(tea.WindowSizeMsg{Width: 60, Height: 60})
 	out := u.View()
-	widths := rowWidths(out, regexp.MustCompile(`ip-192-0-2-\d+\.ec2\.internal +cpu`))
+	widths := rowWidths(out, demoRow)
 	if len(widths) == 0 {
 		t.Fatalf("no node rows:\n%s", out)
 	}
@@ -152,11 +162,7 @@ func TestClustersSectionRowsFillTheWindow(t *testing.T) {
 	u.View()
 	u.cursorKey = "c:demo-prod"
 	press(u, " ")
-	widths := rowWidths(u.View(), demoRow)
-	if len(widths) == 0 {
-		t.Fatal("no node rows in the unfolded section")
-	}
-	if w := widest(widths); w != 320 {
+	if w := edgeWidth(t, u.View(), demoRow); w != 320 {
 		t.Errorf("widest section node row %d cells wide, want 320", w)
 	}
 }
@@ -174,14 +180,35 @@ func TestGroupBarsFillTheWindow(t *testing.T) {
 			u.SetView(v)
 			press(u, "n")
 			u.Update(tea.WindowSizeMsg{Width: 320, Height: 60})
-			widths := rowWidths(u.View(), heading)
-			if len(widths) == 0 {
-				t.Fatal("no group headings with bars")
-			}
-			if w := widest(widths); w != 320 {
+			if w := edgeWidth(t, u.View(), heading); w != 320 {
 				t.Errorf("widest group heading %d cells, want 320", w)
 			}
 		})
+	}
+}
+
+// wide-list-ondemand-colour R2: a group heading's bar is never narrower than
+// 36 cells, whatever the window (interactive-tui R14).
+func TestGroupBarsKeepTheirMinimum(t *testing.T) {
+	u := demoUI(t)
+	v := u.view
+	v.SetGroupBy(FieldZone)
+	u.SetView(v)
+	press(u, "n")
+	u.Update(tea.WindowSizeMsg{Width: 80, Height: 60})
+	cpu := regexp.MustCompile(`\d+ nodes? +\d+ pods? +cpu +([▇█]+)`)
+	found := false
+	for _, line := range strings.Split(ansiCode.ReplaceAllString(u.View(), ""), "\n") {
+		if m := cpu.FindStringSubmatch(line); m != nil {
+			found = true
+			// the bar is its cells, a blank and the percentage (5 cells)
+			if n := len([]rune(m[1])); n != nodeBarWidth-5 {
+				t.Errorf("group bar %d cells at 80, want %d", n, nodeBarWidth-5)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no group bars")
 	}
 }
 
@@ -209,10 +236,10 @@ func TestBarCacheFollowsTheWidth(t *testing.T) {
 // column and in the details popup; Unknown has no colour; the other types
 // keep theirs.
 func TestOnDemandColour(t *testing.T) {
-	dark := lipgloss.HasDarkBackground()
+	dark, profile := lipgloss.HasDarkBackground(), lipgloss.ColorProfile()
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	t.Cleanup(func() {
-		lipgloss.SetColorProfile(termenv.Ascii)
+		lipgloss.SetColorProfile(profile)
 		lipgloss.SetHasDarkBackground(dark)
 	})
 	node := func(labels map[string]string) *Node {
@@ -240,9 +267,33 @@ func TestOnDemandColour(t *testing.T) {
 			t.Errorf("dark=%v: details popup without the OnDemand colour", tc.dark)
 		}
 	}
+	reserved := node(map[string]string{"karpenter.sh/capacity-type": "reserved"})
+	fargate := node(map[string]string{"eks.amazonaws.com/compute-type": "fargate"})
+	for _, tc := range []struct {
+		n           *Node
+		name        string
+		dark, light string
+	}{
+		{spot, "Spot", "255;175;95", "215;95;0"},           // #ffaf5f, #d75f00
+		{reserved, "Reserved", "215;135;215", "175;0;175"}, // #d787d7, #af00af
+		{fargate, "Fargate", "135;175;255", "0;95;215"},    // #87afff, #005fd7
+	} {
+		for _, d := range []bool{true, false} {
+			lipgloss.SetHasDarkBackground(d)
+			want := tc.light
+			if d {
+				want = tc.dark
+			}
+			if got := u.cell(tc.n, FieldCapacity, now); !strings.Contains(got, "\x1b[38;2;"+want+"m"+tc.name) {
+				t.Errorf("dark=%v: %s cell %q lost its colour %s", d, tc.name, got, want)
+			}
+		}
+	}
+	// /Auto after OnDemand is not coloured
 	lipgloss.SetHasDarkBackground(true)
-	if got := u.cell(spot, FieldCapacity, now); !strings.Contains(got, "\x1b[38;2;255;175;95mSpot") {
-		t.Errorf("Spot cell %q lost its orange", got)
+	auto := node(map[string]string{"karpenter.sh/capacity-type": "on-demand", "eks.amazonaws.com/compute-type": "auto"})
+	if got := u.cell(auto, FieldCapacity, now); !strings.HasSuffix(got, "\x1b[0m/Auto") {
+		t.Errorf("Auto Mode cell %q: /Auto must follow the colour reset", got)
 	}
 	unknown := node(nil)
 	if c := unknown.CapacityType(); c != CapacityUnknown {
