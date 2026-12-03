@@ -173,6 +173,9 @@ func (u *UIModel) renderContent(stats Stats, nodes []*Node, selected, headerLine
 		}
 	case stats.NumNodes == 0:
 		body = []string{"Waiting for update or no nodes found..."}
+		if text, ok := u.connBody(); ok {
+			body = []string{text}
+		}
 	case len(nodes) == 0 && selected > 0:
 		body = []string{"No nodes in the focused group."}
 	case len(nodes) == 0:

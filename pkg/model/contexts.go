@@ -55,7 +55,26 @@ type ConnStatus struct {
 	PodsSynced bool
 	// Err is the last watch error, without the API server URL
 	Err string
+	// Kind, Reason and Resource classify Err for Overview's picker, body and
+	// issue row (fix-unable-to-connect R4, R5); Resource is the one a 403
+	// refused, when known
+	Kind     ConnErrKind
+	Reason   string
+	Resource string
 }
+
+// ConnErrKind is what kind of failure a connection error is
+// (fix-unable-to-connect R4).
+type ConnErrKind string
+
+// The kinds of ConnErrKind; the empty kind is no error.
+const (
+	ConnErrTransport    ConnErrKind = "transport"
+	ConnErrForbidden    ConnErrKind = "forbidden"
+	ConnErrUnauthorized ConnErrKind = "unauthorized"
+	ConnErrPlugin       ConnErrKind = "plugin"
+	ConnErrOther        ConnErrKind = "other"
+)
 
 type contextsMsg struct {
 	names   []string
@@ -106,6 +125,7 @@ func (u *UIModel) Connect(s Session) {
 	u.advisor = s.Advisor
 	u.recFor, u.recPending, u.recs, u.recCursor = "", false, recommend.Result{}, 0
 	u.fl.overview, u.fl.ovStatus = s.Status, ConnStatus{}
+	u.cw = connWatch{}
 	u.fl.switching = ""
 	u.fleetSync()
 }
@@ -210,5 +230,5 @@ func (u *UIModel) contextsPanel() panelView {
 	if p.loading || p.switching != "" {
 		cursor = -1
 	}
-	return panelView{title: u.pickerTitle("Context"), rows: rows, cursor: cursor}
+	return panelView{title: u.pickerTitle("Context"), fixed: u.connAlertRows(), rows: rows, cursor: cursor}
 }

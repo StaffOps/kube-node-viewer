@@ -391,7 +391,7 @@ func (s *sessions) memberConnect(name string, prices priceFunc, notify func(gen 
 		store:      c.store,
 		ctx:        c.ctx,
 		cancel:     c.cancel,
-		status:     connStatus(c.controller),
+		status:     connStatus(c.controller.Status),
 		startNodes: func() { c.controller.StartNodes(c.ctx) },
 		startPods:  func() { c.controller.StartPods(c.ctx) },
 	}, nil

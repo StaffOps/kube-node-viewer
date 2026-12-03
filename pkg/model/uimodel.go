@@ -57,6 +57,9 @@ type ClusterInfo struct {
 }
 
 type UIModel struct {
+	// cw follows the Overview connection until it loads
+	// (fix-unable-to-connect)
+	cw        connWatch
 	progress  progress.Model
 	cluster   *Cluster
 	paginator paginator.Model
@@ -537,8 +540,11 @@ type tickMsg time.Time
 // changes arrive as ChangedMsg.
 const tickInterval = time.Second
 
+// tickEvery is tickInterval; tests that run the tick's commands shorten it.
+var tickEvery = tickInterval
+
 func tickCmd() tea.Cmd {
-	return tea.Tick(tickInterval, func(t time.Time) tea.Msg {
+	return tea.Tick(tickEvery, func(t time.Time) tea.Msg {
 		return tickMsg(t)
 	})
 }
@@ -573,6 +579,7 @@ func (u *UIModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			u.snapSeq++
 			if msg.st != nil {
 				u.fl.ovStatus = *msg.st
+				u.connSeen(*msg.st)
 			}
 		}
 		return u, nil
@@ -608,10 +615,11 @@ func (u *UIModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		u.memberLeft(msg)
 		return u, nil
 	case tickMsg:
+		watch := u.watchConn()
 		if u.onClusters() {
-			return u, tea.Batch(tickCmd(), u.fleetTick())
+			return u, tea.Batch(tickCmd(), u.fleetTick(), watch)
 		}
-		return u, tickCmd()
+		return u, tea.Batch(tickCmd(), watch)
 	}
 	return u, nil
 }

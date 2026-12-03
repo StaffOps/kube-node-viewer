@@ -168,7 +168,12 @@ in [`../AGENTS.md`](../AGENTS.md); what shipped lives in
     take all the free width, so the list ends at the window's edge like the header; `OnDemand` in
     sea green.
     [requirements](wide-list-ondemand-colour/requirements.md) · [design](wide-list-ondemand-colour/design.md) · [tasks](wide-list-ondemand-colour/tasks.md)
-41. [`decisions/`](decisions/) — decision records (index below).
+41. [`fix-unable-to-connect/`](fix-unable-to-connect/) — **active**. A context that cannot be reached, or
+    whose credentials fail, opens the context picker headed by the problem (`Unable to connect to …`)
+    with a short reason; client-go's and credential plugins' output no longer print over the screen,
+    and each log line is written once.
+    [bugfix](fix-unable-to-connect/bugfix.md) · [design](fix-unable-to-connect/design.md) · [tasks](fix-unable-to-connect/tasks.md)
+42. [`decisions/`](decisions/) — decision records (index below).
 
 Status values: **draft** (not reviewed) → **active** (reviewed, being
 implemented; the status line names the review, `Reviewed: <date>

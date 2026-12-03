@@ -230,11 +230,13 @@ func (s *sessions) connect(name string, prices priceFunc, notify func(gen uint64
 	}, nil
 }
 
-// connStatus reads a controller's state for the model.
-func connStatus(c *client.Controller) func() model.ConnStatus {
+// connStatus reads a controller's state for the model; status is the
+// controller's Status.
+func connStatus(status func() client.Status) func() model.ConnStatus {
 	return func() model.ConnStatus {
-		st := c.Status()
-		return model.ConnStatus{Synced: st.Synced, PodsSynced: st.PodsSynced, Err: st.Err}
+		st := status()
+		return model.ConnStatus{Synced: st.Synced, PodsSynced: st.PodsSynced, Err: st.Err,
+			Kind: st.Kind, Reason: st.Reason, Resource: st.Resource}
 	}
 }
 
@@ -303,7 +305,7 @@ func (s *sessions) Switch(name string) (model.Session, error) {
 			s.saver.Save(key, v)
 		},
 		Advisor: newAdvisor(c.prices, s.flags.DisablePricing, sizes, s.azure.lister),
-		Status:  connStatus(c.controller),
+		Status:  connStatus(c.controller.Status),
 	}, nil
 }
 

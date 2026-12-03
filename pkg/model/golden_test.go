@@ -115,6 +115,17 @@ var goldenScenes = []struct {
 		}
 		pressAll(u, "enter")
 	}},
+	// fix-unable-to-connect R4, R6: a context that cannot be reached: the
+	// picker headed by the failure over the body and issue row that say it
+	{"unreachable", 168, 38, func(u *UIModel) {
+		down := ConnStatus{Err: "raw", Kind: ConnErrTransport, Reason: "no such host"}
+		u.Connect(Session{Cluster: NewCluster(), Info: ClusterInfo{Context: "demo-down", Server: "https://api.example.com"},
+			View: DefaultViewState(), Status: func() ConnStatus { return down }})
+		u.SetSwitcher(demoSwitcher{})
+		u.issueLog = "~/.local/state/kube-node-viewer/kube-node-viewer.log"
+		u.cw = connWatch{failing: true, last: down}
+		runAll(u, u.watchConn())
+	}},
 	{"help", 168, 60, func(u *UIModel) { press(u, "?") }},
 	{"header-compact", 168, 30, func(u *UIModel) { u.Update(tea.KeyMsg{Type: tea.KeyCtrlE}) }},
 }

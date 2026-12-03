@@ -103,6 +103,10 @@ type Status struct {
 	// Err is the last error of the watches, without the API server URL;
 	// empty once a list or an event succeeds after it
 	Err string
+	// Kind, Reason and Resource classify Err (fix-unable-to-connect R4, R5)
+	Kind     model.ConnErrKind
+	Reason   string
+	Resource string
 }
 
 // Status reads the connection's state; safe from any goroutine.
@@ -115,6 +119,7 @@ func (m *Controller) Status() Status {
 	for _, st := range statuses {
 		if err := st.get(); err != "" {
 			s.Err = err
+			s.Kind, s.Reason, s.Resource = st.classified()
 			break
 		}
 	}

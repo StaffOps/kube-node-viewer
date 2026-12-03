@@ -62,6 +62,24 @@ memory. Listed by impact.
 
 ## Follow-ups
 
+- [ ] A kubeconfig credential plugin with `interactiveMode: IfAvailable`
+      gets the TUI's stdin (client-go `exec.go`), so a plugin that prompts
+      competes with Bubble Tea for key presses; its prompt is in the log file
+      ([fix-unable-to-connect](specs/fix-unable-to-connect/design.md) D2,
+      out of scope). _Why:_ a sign-in prompt can swallow keys or hang the
+      first list until it times out.
+- [ ] With a context whose API server name does not resolve, the screen stays
+      blank for 5 to 8 seconds before the first frame (`Connecting to …`),
+      on 45edcc1 too; something in the start (`sessions.Switch` or before
+      `program.Run`) waits on the network. Unmeasured which call
+      ([fix-unable-to-connect](specs/fix-unable-to-connect/tasks.md) T6 run,
+      out of scope). _Why:_ a blank terminal reads as a hang.
+- [ ] `client.Sanitize` replaces every URL in an error with "the API server",
+      a documentation link in a credential plugin's install hint included
+      ([fix-unable-to-connect](specs/fix-unable-to-connect/design.md) D4, out
+      of scope). _Why:_ a Clusters screen heading can read "see the API
+      server" where the plugin pointed at its install page.
+
 - [ ] `scripts/kind-it.sh` cannot reach the kind API server when a host route
       (a VPN) covers the range of Docker's default networks; it passes with
       `KIND_EXPERIMENTAL_DOCKER_NETWORK` set to a network outside it. Say so
