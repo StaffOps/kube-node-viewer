@@ -1,12 +1,19 @@
 # Bugfix: unable-to-connect
 
-> Status: draft · Reported: 2026-12-03 (owner, screenshot of a context whose API server name does not resolve) · Reviewed: —
+> Status: active · Reported: 2026-12-03 (owner, screenshot of a context whose API server name does not resolve) · Reviewed: 2026-12-03 (spec-refuter, two rounds; 4 HIGH, 9 MEDIUM, 12 LOW, all applied)
 
 > **Corrected 2026-12-03 (spec-refuter review of 29053ef; 4 HIGH, 6 MEDIUM, 7
 > LOW).** Credential plugins write to fd 2 too (H1); errors are classified, not
 > all called "Unable to connect", with a grace period (H2); the reason has a
 > fixed table (H3); recovery clears the old issue (H4); design.md added (M1);
 > `c` to a dead context, screens, tests and README specified (M2–M6, L1–L7).
+
+> **Corrected 2026-12-03 (spec-refuter, second round; 3 MEDIUM, 5 LOW).** No
+> log line in the issue row before load (M1); D1 records whose decision the
+> single picker is (M2); the 403 heading names the refused resource (M3); fd 2
+> shares the log file's descriptor (L1); the D3 timing marked unmeasured (L2);
+> README `reset` hint (L3); Windows build in T6 (L4); the heading of other
+> errors stated (L5).
 
 ## Current behavior
 
@@ -88,10 +95,10 @@ the context's short name (`shortContext`), with a short reason (R5):
 | Kind (from the error) | Heading |
 |---|---|
 | transport: DNS, refused, reset, timeout, TLS, EOF | `Unable to connect to <context>` |
-| 403 Forbidden | `No permission to list nodes in <context>` |
+| 403 Forbidden | `No permission to list <resource> in <context>`, the resource from the error's details (`nodes`, `pods`, `nodeclaims`), else `nodes or pods` |
 | 401 Unauthorized | `Credentials rejected by <context>` |
 | exec credential plugin failure | `Credential plugin failed for <context>` |
-| any other API error | `Cannot load <context>` |
+| any other error: another API status (5xx, 404), or neither an API status nor a transport error | `Cannot load <context>` |
 
 A credential plugin failure adds `see <log file>` under the reason, since the
 plugin's own output is in the file (R1). `esc` closes the picker and leaves the
@@ -105,7 +112,9 @@ clusters-screen R3). It applies also when the starting context is hidden by
 
 _Test: `// fix-unable-to-connect R4` on `TestUnreachableOpensPickerOnce`
 (pkg/model), a table over status stubs and a fake clock: one row per kind with
-its heading; an error that clears before 3 s opens nothing; an error that
+its heading, including a 403 on pods (`No permission to list pods in …`) and
+a 403 with no details (`nodes or pods`); an error that clears before 3 s opens
+nothing; an error that
 persists 3 s opens it once, and more ticks after `esc` do not reopen it; a
 loaded connection with an error opens nothing; a session on the Clusters screen
 opens it only after `tab` to Overview; a session on Recommendations opens it; a
@@ -136,16 +145,18 @@ rows above with real client-go error strings, plus one long unknown error cut
 at a word boundary with `…` and one multi-line error kept to its first line._
 
 **R6** WHEN the Overview connection is before load THEN the body SHALL say
-`Connecting to <context>…` while it has no error (a slow or blackholed
-address waits here until its dial times out), and
-`<Heading>: <reason> (retrying; c: pick another context)` once the error has
-lasted 3 s (R4); and the header's issue row SHALL be `<heading>: <reason>` in
-place of the last log line. Only the issue row and the body change; the
+`Connecting to <context>…` while it has no error or its error has lasted less
+than 3 s (a slow or blackholed address waits here until its dial times out),
+and `<Heading>: <reason> (retrying; c: pick another context)` once the error
+has lasted 3 s (R4); and the header's issue row SHALL show no log line before
+load: nothing during `Connecting…`, and `<heading>: <reason>` after the 3 s. Only the issue row and the body change; the
 `Cluster:` row still shows the server, as today.
 
 _Test: `// fix-unable-to-connect R6` on `TestUnreachableBodyAndIssue`
-(pkg/model): the full, compact and one-line headers and the body, before the
-error, during the grace and after it; plus the golden screen `unreachable`._
+(pkg/model): the full, compact and one-line headers and the body, with the
+issue source returning a raw `"Failed to watch" …` line throughout: before the
+error and during the grace, no issue and `Connecting to <context>…`; after the
+grace, the heading and reason in both; plus the golden screen `unreachable`._
 
 **R7** WHEN a connection that had an error before load then loads THEN the
 system SHALL show it as before, without a restart (the watches keep retrying),

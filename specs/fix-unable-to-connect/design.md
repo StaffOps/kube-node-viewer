@@ -37,9 +37,12 @@
 alert.
 
 **Justification, strongest first**:
-1. The owner asked for "apenas um pop-up clean, dizendo 'unable to connect' e
-   aparecer o pop-up dos contexts pra escolher outro cluster": one clean popup
-   that says it and lets them pick.
+1. The owner asked for "just one clean popup saying 'unable to connect', and
+   the contexts popup appearing to pick another cluster" (translated from
+   Portuguese). The request can be read as one popup or as two; the single
+   picker with a heading is the implementing agent's reading, accepted by the
+   spec review, not the owner's sign-off. The owner is told of it on
+   2026-12-03; if they want two, the reversal below applies.
 2. One `esc` closes it; an alert first would cost a key press before the only
    useful action.
 3. The picker already shows its own errors in red under the list
@@ -55,8 +58,8 @@ alert.
 **When this would be wrong**: the owner reads two popups into the request, or
 users close the picker without seeing the heading.
 
-**Reversal action**: an alert panel that opens the picker on `enter`; the
-heading code moves to it. Half a day.
+**Reversal action**: two popups: an alert panel that opens the picker on
+`enter` or by itself on close; the heading code moves to it. Half a day.
 
 **Alternatives discarded**: an alert, then the picker — two steps for one
 action; a footer notice only — easy to miss, and the owner asked for a popup.
@@ -65,7 +68,9 @@ action; a footer notice only — easy to miss, and the owner asked for a popup.
 
 **Choice**: on unix, `captureLogs` duplicates fd 2, points fd 2 at the log
 file (`unix.Dup2`, `golang.org/x/sys/unix`, already in go.sum, BSD-3-Clause),
-and puts the original back on restore. On Windows it sets `os.Stderr` and the
+and puts the original back on restore. fd 2 is pointed at the same
+`*os.File` the capture writes klog to (its `Fd()`), so both share one file
+offset and lines never overwrite each other. On Windows it sets `os.Stderr` and the
 process's standard error handle (`windows.SetStdHandle`) to the file, so klog,
 the standard logger and plugins started after the capture write there; what
 the runtime writes through the handle it read at start-up is not covered.
@@ -111,7 +116,8 @@ clears resets the clock.
    (`defaultBackoffInit` 800 ms, factor 2, jitter 1.0,
    `client-go/tools/cache/reflector.go:62-67`); a cluster whose first list
    fails once and then works clears its error within the first retry, inside
-   3 s.
+   3 s, provided that retry's list itself returns quickly; how long a list
+   takes on a slow but reachable cluster is unmeasured.
 2. A dead name fails at once and keeps failing, so the picker opens about 3 s
    after start.
 3. The tick already runs every second (`uimodel.go:534-543`); no new timer.
