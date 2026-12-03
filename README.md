@@ -180,7 +180,7 @@ some node in the group has no known price.
 |--------|---------|
 | green / yellow / red percentage and bar | usage above 80% / 60–80% / below 60%: an under-used node is the costly case |
 | green `Ready` · red `NotReady`, `Deleting` · yellow `Cordoned`, `Launching` | node status |
-| orange `Spot` · magenta `Reserved` · blue `Fargate` | capacity types that change what a node costs |
+| sea green `OnDemand` · orange `Spot` · magenta `Reserved` · blue `Fargate` | capacity type (sea green is also the header's cost) |
 | blue node group name | an EKS managed node group or an AKS agent pool; plain is a Karpenter NodePool |
 
 The three usage colours come from `--style`.

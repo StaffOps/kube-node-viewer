@@ -559,6 +559,11 @@ func (u *UIModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	u.dirty = true
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
+		if msg.Width != u.width {
+			// bars grow with the window (wide-list-ondemand-colour D1): keep
+			// only the current width's
+			clear(u.bars)
+		}
 		u.width, u.height = msg.Width, msg.Height
 		// the terminal has already reflowed the old frame for the new size;
 		// redraw from a clean screen or its leftovers stay below the new one

@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- On a wide window the node list ends at the window's right edge, like the
+  header: the usage bars take all the free width instead of stopping at 60
+  cells, also on group headings with bars and on the Clusters screen.
+- `OnDemand` in the `CAPACITY` column and the details popup is drawn in sea
+  green, so it stands apart from `Spot` (orange).
+
 ### Fixed
 
 - A cluster that cannot be reached no longer prints client-go's errors
