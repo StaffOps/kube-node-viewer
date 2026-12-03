@@ -40,3 +40,16 @@ The tests cite `// fix-unable-to-connect R<n>` only once the spec is active
   > the terminal and exits 1. Not reached: a 403, a 401 or a credential plugin
   > on a real cluster (covered by `TestConnErrorReason` and the R4 table with
   > status stubs), Windows at run time.
+  >
+  > After the diff review, on 2026-12-03, with origin/main (#92) merged:
+  > `scripts/verify.sh` green, `make lint` 0 issues, `GOOS=windows` and
+  > `GOOS=linux GOARCH=arm64 go vet ./cmd/...` clean, `scripts/kind-it.sh`
+  > passes; the full test suites pass. The reviewer's surviving mutants (the
+  > tick's watch and batch, `Status` without the classification, `event()`
+  > keeping the kind, `connStatus` dropping fields) and the new ones (the
+  > hand-opened picker not marked, the 5xx phrase off) are each killed by the
+  > new tests. Pty check of the hand-opened picker: `c` after the first frame,
+  > the picker takes the `Unable to connect to <context>` heading, `esc`
+  > closes it and it stays closed for 8 s; no `E…`/`reflector.go` line on
+  > screen. The run showed the first frame takes 5 to 8 s with a name that
+  > does not resolve, on 45edcc1 too (`TODO.md`).

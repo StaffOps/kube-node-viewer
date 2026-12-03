@@ -68,6 +68,12 @@ memory. Listed by impact.
       ([fix-unable-to-connect](specs/fix-unable-to-connect/design.md) D2,
       out of scope). _Why:_ a sign-in prompt can swallow keys or hang the
       first list until it times out.
+- [ ] With a context whose API server name does not resolve, the screen stays
+      blank for 5 to 8 seconds before the first frame (`Connecting to …`),
+      on 45edcc1 too; something in the start (`sessions.Switch` or before
+      `program.Run`) waits on the network. Unmeasured which call
+      ([fix-unable-to-connect](specs/fix-unable-to-connect/tasks.md) T6 run,
+      out of scope). _Why:_ a blank terminal reads as a hang.
 - [ ] `client.Sanitize` replaces every URL in an error with "the API server",
       a documentation link in a credential plugin's install hint included
       ([fix-unable-to-connect](specs/fix-unable-to-connect/design.md) D4, out
