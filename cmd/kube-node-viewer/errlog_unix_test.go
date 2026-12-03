@@ -149,7 +149,7 @@ func TestCaptureLogsInterleavesKlogAndStderr(t *testing.T) {
 }
 
 // After restore klog and fd 2 reach the terminal again (Unchanged).
-// fix-unable-to-connect R1
+// fix-unable-to-connect R3
 func TestUnchangedRestoreGivesStderrBack(t *testing.T) {
 	terminal := stderrToPipe(t)
 	_, restore, _ := capture(t)
@@ -161,5 +161,46 @@ func TestUnchangedRestoreGivesStderrBack(t *testing.T) {
 	got := terminal()
 	if !strings.Contains(got, "after restore") || !strings.Contains(got, "direct after restore") {
 		t.Errorf("terminal after restore:\n%s", got)
+	}
+}
+
+// The terminal's saved descriptor is close-on-exec, so a credential plugin
+// or az never inherits it (design D2).
+// fix-unable-to-connect R1
+func TestRedirectStderrSavesTheTerminalCloseOnExec(t *testing.T) {
+	open := func() map[int]bool {
+		fds := map[int]bool{}
+		for fd := 3; fd < 1024; fd++ {
+			if _, err := unix.FcntlInt(uintptr(fd), unix.F_GETFD, 0); err == nil {
+				fds[fd] = true
+			}
+		}
+		return fds
+	}
+	f, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	stderrToPipe(t)
+	before := open()
+	restore, err := redirectStderr(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restore()
+	var added int
+	for fd := range open() {
+		if before[fd] {
+			continue
+		}
+		added++
+		flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFD, 0)
+		if err != nil || flags&unix.FD_CLOEXEC == 0 {
+			t.Errorf("fd %d opened by redirectStderr is not close-on-exec (flags %d, %v)", fd, flags, err)
+		}
+	}
+	if added != 1 {
+		t.Errorf("redirectStderr opened %d descriptors, want 1 (the saved terminal)", added)
 	}
 }

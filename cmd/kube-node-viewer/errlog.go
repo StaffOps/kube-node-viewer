@@ -103,7 +103,6 @@ func captureLogs(path string) (l *errorLog, restore func()) {
 		l.out = f
 	}
 	flags := klogFlags()
-	threshold, oneOutput := flags.Lookup("stderrthreshold").Value.String(), flags.Lookup("one_output").Value.String()
 	_ = flags.Set("stderrthreshold", "FATAL")
 	_ = flags.Set("one_output", "true")
 	klog.LogToStderr(false)
@@ -113,6 +112,9 @@ func captureLogs(path string) (l *errorLog, restore func()) {
 
 	target := f
 	if target == nil {
+		// no log file: stderr goes nowhere rather than over the TUI; if even
+		// the null device can't be opened, fd 2 stays the terminal (nothing
+		// to log it to)
 		target, _ = os.OpenFile(os.DevNull, os.O_WRONLY, 0)
 	}
 	var restoreStderr func()
@@ -128,8 +130,9 @@ func captureLogs(path string) (l *errorLog, restore func()) {
 			}
 			klog.SetOutput(os.Stderr)
 			klog.LogToStderr(true)
-			_ = flags.Set("stderrthreshold", threshold)
-			_ = flags.Set("one_output", oneOutput)
+			// stderrthreshold and one_output stay set: watches may still be
+			// logging while the program exits, and with logtostderr on
+			// neither has any effect
 			log.SetOutput(stdOut)
 			if target != nil {
 				_ = target.Close()

@@ -34,6 +34,9 @@ func redirectStderr(f *os.File) (restore func(), err error) {
 	if err := windows.SetStdHandle(windows.STD_ERROR_HANDLE, windows.Handle(f.Fd())); err != nil {
 		return nil, err
 	}
+	// os.Stderr is a plain variable: set before the first connection's
+	// goroutines start and put back after they are closed (main.go), so no
+	// reader runs at the same time
 	prev := os.Stderr
 	os.Stderr = f
 	return func() {

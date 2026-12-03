@@ -518,8 +518,9 @@ reads `Connecting to <context>…`, and when its watches keep failing for 3
 seconds the picker opens by itself, headed by the problem (`Unable to connect
 to <context>`, `No permission to list nodes in <context>`, `Credentials
 rejected by <context>`, `Credential plugin failed for <context>` or `Cannot
-load <context>`) with a short reason such as `no such host`. `esc` closes it
-for that connection, which keeps retrying and loads if the cluster comes back;
+load <context>`) with a short reason such as `no such host`; a picker you
+opened with `c` meanwhile shows the same heading. `esc` closes it for that
+connection, which keeps retrying and loads if the cluster comes back;
 switching with `c` to another context that cannot be reached opens it again.
 The picker does not open on the Clusters screen, whose sections show their
 own errors.

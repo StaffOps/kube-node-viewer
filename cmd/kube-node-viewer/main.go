@@ -101,6 +101,14 @@ func main() {
 	// The program exists before the watches start: Send blocks until it runs.
 	program := tea.NewProgram(m, tea.WithAltScreen())
 	running.Store(program)
+	// from here client-go, credential plugins and pricing write to a file,
+	// not the terminal the TUI is about to own, and the header shows the
+	// latest line; the first connection is built inside the capture, and
+	// the deferred restore runs after the deferred conn.Close below
+	// (fix-unable-to-connect R3)
+	logFile := filepath.Join(filepath.Dir(state.DefaultPath(homeDir)), "kube-node-viewer.log")
+	logs, restoreLogs := captureLogs(logFile)
+	defer restoreLogs()
 	conn := &sessions{
 		flags:        flags,
 		nodeSelector: nodeSelector,
@@ -111,13 +119,6 @@ func main() {
 		starts:       newStartViews(settings.defaultView, settings.lastView),
 	}
 	defer conn.Close()
-	// from here client-go, credential plugins and pricing write to a file,
-	// not the terminal the TUI is about to own, and the header shows the
-	// latest line; the first connection is built inside the capture
-	// (fix-unable-to-connect R3)
-	logFile := filepath.Join(filepath.Dir(state.DefaultPath(homeDir)), "kube-node-viewer.log")
-	logs, restoreLogs := captureLogs(logFile)
-	defer restoreLogs()
 	first, err := conn.Switch(flags.Context)
 	if err != nil {
 		restoreLogs()

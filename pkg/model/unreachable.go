@@ -41,8 +41,6 @@ type connWatch struct {
 	last    ConnStatus
 	// alerted: the picker was opened for this connection
 	alerted bool
-	// hadErr: an error was seen before load
-	hadErr bool
 	// loadedAt is when the connection loaded; issue lines from before it
 	// are the previous connection's or this one's retries, and are dropped
 	// (fix-unable-to-connect R7)
@@ -70,7 +68,7 @@ func (u *UIModel) connSeen(st ConnStatus) {
 	case st.Err == "":
 		w.failing, w.errSince = false, time.Time{}
 	default:
-		w.hadErr, w.last = true, st
+		w.last = st
 		if w.errSince.IsZero() {
 			w.errSince = now
 		}
@@ -89,7 +87,16 @@ func (u *UIModel) watchConn() tea.Cmd {
 		return nil
 	}
 	u.connSeen(u.fl.overview())
-	if !u.cw.failing || u.cw.alerted || u.onClusters() || u.busy() {
+	if !u.cw.failing || u.cw.alerted {
+		return nil
+	}
+	if u.panel == panelContexts {
+		// the user has the picker open already, by hand: it shows the
+		// heading, and esc must close it for this connection
+		u.cw.alerted = true
+		return nil
+	}
+	if u.onClusters() || u.busy() {
 		return nil
 	}
 	u.cw.alerted = true
@@ -132,7 +139,7 @@ func (u *UIModel) connFailure() (heading, reason string) {
 // failure once it lasted connGrace (fix-unable-to-connect R6); ok is false
 // once loaded, when the log's last line is used as before.
 func (u *UIModel) connIssue() (issue string, ok bool) {
-	if u.connLoaded() || u.onClusters() {
+	if u.connLoaded() {
 		return "", false
 	}
 	heading, reason := u.connFailure()

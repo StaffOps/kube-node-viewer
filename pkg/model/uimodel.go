@@ -540,8 +540,11 @@ type tickMsg time.Time
 // changes arrive as ChangedMsg.
 const tickInterval = time.Second
 
+// tickEvery is tickInterval; tests that run the tick's commands shorten it.
+var tickEvery = tickInterval
+
 func tickCmd() tea.Cmd {
-	return tea.Tick(tickInterval, func(t time.Time) tea.Msg {
+	return tea.Tick(tickEvery, func(t time.Time) tea.Msg {
 		return tickMsg(t)
 	})
 }

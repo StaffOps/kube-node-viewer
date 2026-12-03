@@ -16,6 +16,7 @@ package client
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"net/url"
 	"regexp"
@@ -35,6 +36,7 @@ const maxReasonRunes = 60
 var reasonPhrases = []struct{ match, phrase string }{
 	{"certificate has expired or is not yet valid", "certificate expired or not yet valid"},
 	{"certificate signed by unknown authority", "certificate signed by an unknown authority"},
+	{"certificate is valid for", "certificate not valid for the API server's name"},
 	{"Client.Timeout exceeded", "timed out"},
 	{"i/o timeout", "timed out"},
 	{"context deadline exceeded", "timed out"},
@@ -76,6 +78,11 @@ func Classify(err error) (kind model.ConnErrKind, reason, resource string) {
 	case apierrors.IsUnauthorized(err):
 		return model.ConnErrUnauthorized, "unauthorized (401)", ""
 	case errors.As(err, &status):
+		// a 5xx carries the server's or a proxy's body, which can name
+		// hosts: a fixed phrase only
+		if code := status.Status().Code; code >= 500 {
+			return model.ConnErrOther, fmt.Sprintf("server error (%d)", code), ""
+		}
 		return model.ConnErrOther, shortReason(err, first), ""
 	case isTransport(err, first):
 		return model.ConnErrTransport, shortReason(err, first), ""
@@ -112,7 +119,9 @@ func shortReason(err error, first string) string {
 	if i := strings.LastIndex(line, ": "); i >= 0 && i+2 < len(line) {
 		line = line[i+2:]
 	}
-	return cutReason(line)
+	// Sanitize removes URLs, addresses and host:port; a bare DNS name left
+	// in an unknown error's text goes too
+	return cutReason(dnsName.ReplaceAllString(line, "a name"))
 }
 
 func firstLine(s string) string {

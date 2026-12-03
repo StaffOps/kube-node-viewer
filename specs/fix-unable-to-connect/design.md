@@ -146,6 +146,11 @@ N failures counted in `pkg/client` — needs a counter per informer and the same
 for the known shapes of R5's table, else the last `": "` part of the first
 line of `Sanitize(err)`, cut at a word boundary to 60 runes with `…`.
 
+> **Corrected 2026-12-03 (diff review).** A status of 500 or above reads
+> `server error (<code>)`: its message carries the server's or a proxy's body,
+> which `Sanitize` does not clean of bare host names. In the other cases a
+> bare DNS name left after `Sanitize` is replaced by `a name`.
+
 **Justification, strongest first**:
 1. client-go errors repeat the request (`Get "https://…/api/v1/pods?limit=500…"`);
    the useful part is at the end (`no such host`).

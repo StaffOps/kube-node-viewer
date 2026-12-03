@@ -76,9 +76,21 @@ func TestConnErrorReason(t *testing.T) {
 		{"unauthorized", apierrors.NewUnauthorized("Unauthorized"),
 			model.ConnErrUnauthorized, "unauthorized (401)", ""},
 		{"EOF", get(io.EOF), model.ConnErrTransport, "connection closed by the server", ""},
-		{"other API error", apierrors.NewInternalError(errors.New("etcdserver: request timed out, possibly due to previous leader failure")),
-			model.ConnErrOther, "request timed out, possibly due to previous leader failure", ""},
+		{"other API error, 5xx", apierrors.NewInternalError(errors.New("etcdserver: request timed out, possibly due to previous leader failure")),
+			model.ConnErrOther, "server error (500)", ""},
 		{"neither API nor transport", errors.New("something odd happened"), model.ConnErrOther, "something odd happened", ""},
+		{"502 from a proxy naming a host", apierrors.NewGenericServerResponse(502, "list", schema.GroupResource{Resource: "nodes"}, "",
+			"<html><head><title>502 Bad Gateway</title></head><body>upstream lb-internal.example.com failed</body></html>", 0, true),
+			model.ConnErrOther, "server error (502)", ""},
+		{"wrapped 500", fmt.Errorf("listing: %w", apierrors.NewInternalError(errors.New("boom at db.example.com"))),
+			model.ConnErrOther, "server error (500)", ""},
+		{"404 keeps its reason", apierrors.NewNotFound(schema.GroupResource{Resource: "nodeclaims"}, "default"),
+			model.ConnErrOther, `nodeclaims "default" not found`, ""},
+		{"x509 name mismatch", get(fmt.Errorf("tls: failed to verify certificate: %w",
+			x509.HostnameError{Certificate: &x509.Certificate{DNSNames: []string{"other.example.com"}}, Host: "api.example.com"})),
+			model.ConnErrTransport, "certificate not valid for the API server's name", ""},
+		{"unknown error naming a host", errors.New("proxy refused: upstream gateway.example.com closed"),
+			model.ConnErrOther, "upstream a name closed", ""},
 		{"multi-line error keeps its first line", errors.New("first: problem here\nsecond line\nthird"), model.ConnErrOther, "problem here", ""},
 	}
 	for _, c := range cases {
@@ -86,7 +98,7 @@ func TestConnErrorReason(t *testing.T) {
 		if kind != c.kind || reason != c.reason || what != c.what {
 			t.Errorf("%s: Classify = %q, %q, %q; want %q, %q, %q", c.name, kind, reason, what, c.kind, c.reason, c.what)
 		}
-		for _, leak := range []string{"api.example.com", "192.0.2.10", "https://", "*v1."} {
+		for _, leak := range []string{"example.com", "192.0.2.10", "https://", "*v1.", "<html"} {
 			if strings.Contains(reason, leak) {
 				t.Errorf("%s: reason %q shows %q", c.name, reason, leak)
 			}
@@ -107,5 +119,24 @@ func TestConnErrorReasonCut(t *testing.T) {
 	}
 	if !strings.HasPrefix(long, strings.TrimSuffix(reason, "…")+" ") {
 		t.Errorf("reason %q not cut at a word boundary", reason)
+	}
+}
+
+// fix-unable-to-connect R4: a failing watch's kind, reason and resource reach
+// Controller.Status, and a success clears them.
+func TestStatusCarriesTheClassification(t *testing.T) {
+	c := &Controller{}
+	st := c.newStatus()
+	st.fail(apierrors.NewForbidden(schema.GroupResource{Resource: "pods"}, "", errors.New("denied")))
+	got := c.Status()
+	if got.Err == "" || got.Kind != model.ConnErrForbidden || got.Reason != "forbidden (403)" || got.Resource != "pods" {
+		t.Errorf("failing status = %+v", got)
+	}
+	st.event()
+	if kind, reason, resource := st.classified(); kind != "" || reason != "" || resource != "" {
+		t.Errorf("classification kept after a success: %q, %q, %q", kind, reason, resource)
+	}
+	if got := c.Status(); got.Err != "" || got.Kind != "" || got.Reason != "" || got.Resource != "" {
+		t.Errorf("after a success = %+v", got)
 	}
 }

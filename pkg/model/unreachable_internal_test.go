@@ -114,6 +114,21 @@ func TestUnreachableOpensPickerOnce(t *testing.T) {
 		}
 	}
 
+	t.Run("a picker opened by hand takes the heading, and esc keeps it closed", func(t *testing.T) {
+		h := newConnHarness(t, "demo-down")
+		h.conn.st = failing(ConnErrTransport, "no such host", "")
+		h.tick()
+		apply(h.u, press(h.u, "c"))
+		h.ticks(4)
+		if out := h.u.View(); !h.pickerOpen() || !strings.Contains(out, "Unable to connect to demo-down") {
+			t.Fatalf("picker opened by hand:\n%s", out)
+		}
+		press(h.u, "esc")
+		h.ticks(5)
+		if h.pickerOpen() {
+			t.Error("picker reopened after esc on a picker opened by hand")
+		}
+	})
 	t.Run("an error that clears inside the grace opens nothing", func(t *testing.T) {
 		h := newConnHarness(t, "demo-slow")
 		h.conn.st = failing(ConnErrTransport, "connection refused", "")
@@ -302,7 +317,8 @@ func TestSwitchToUnreachableReopensPicker(t *testing.T) {
 }
 
 // Unchanged: a connection that loaded and then lost its connection opens no
-// picker and keeps the last log line in the issue row.
+// picker and keeps the last log line in the issue row (R4 is for a node list
+// that never loaded).
 // fix-unable-to-connect R4
 func TestUnchangedLoadedThenDroppedKeepsTheIssueRow(t *testing.T) {
 	h := newConnHarness(t, "demo-up")
@@ -320,7 +336,7 @@ func TestUnchangedLoadedThenDroppedKeepsTheIssueRow(t *testing.T) {
 
 // Unchanged: a failed Switch still shows its error in the picker and keeps
 // the current cluster.
-// fix-unable-to-connect R8
+// interactive-tui R10
 func TestUnchangedFailedSwitchStaysInThePicker(t *testing.T) {
 	h := newConnHarness(t, "a")
 	h.conn.st = ConnStatus{Synced: true}
@@ -330,5 +346,35 @@ func TestUnchangedFailedSwitchStaysInThePicker(t *testing.T) {
 	out := h.u.View()
 	if !h.pickerOpen() || h.u.info.Context != "a" || !strings.Contains(out, "broken: unreachable") {
 		t.Errorf("failed switch: context %q\n%s", h.u.info.Context, out)
+	}
+}
+
+// fix-unable-to-connect R4: the picker opens through the real tick: Update
+// with a tickMsg, and the commands it returns run as Bubble Tea runs them.
+func TestUnreachableThroughTheTick(t *testing.T) {
+	origTick := tickEvery
+	tickEvery = time.Millisecond
+	t.Cleanup(func() { tickEvery = origTick })
+	h := newConnHarness(t, "demo-down")
+	h.conn.st = failing(ConnErrTransport, "no such host", "")
+	for i := 0; i < 4; i++ {
+		h.now = h.now.Add(time.Second)
+		_, cmd := h.u.Update(tickMsg(h.now))
+		runAll(h.u, cmd)
+	}
+	// the contexts listed show the picker's command ran, not only the panel
+	if out := h.u.View(); !h.pickerOpen() || !strings.Contains(out, "Unable to connect to demo-down") || !strings.Contains(out, "broken") {
+		t.Errorf("picker through the tick:\n%s", out)
+	}
+}
+
+// fix-unable-to-connect R6: a connection that loaded with no nodes still
+// says so, not "Connecting…".
+func TestLoadedEmptyClusterStillWaits(t *testing.T) {
+	h := newConnHarness(t, "demo-empty")
+	h.conn.st = ConnStatus{Synced: true}
+	h.tick()
+	if out := h.u.View(); !strings.Contains(out, "Waiting for update or no nodes found...") || strings.Contains(out, "Connecting") {
+		t.Errorf("loaded empty cluster:\n%s", out)
 	}
 }

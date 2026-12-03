@@ -123,7 +123,7 @@ var goldenScenes = []struct {
 			View: DefaultViewState(), Status: func() ConnStatus { return down }})
 		u.SetSwitcher(demoSwitcher{})
 		u.issueLog = "~/.local/state/kube-node-viewer/kube-node-viewer.log"
-		u.cw = connWatch{hadErr: true, failing: true, last: down}
+		u.cw = connWatch{failing: true, last: down}
 		runAll(u, u.watchConn())
 	}},
 	{"help", 168, 60, func(u *UIModel) { press(u, "?") }},

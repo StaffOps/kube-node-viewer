@@ -15,6 +15,13 @@
 > README `reset` hint (L3); Windows build in T6 (L4); the heading of other
 > errors stated (L5).
 
+> **Corrected 2026-12-03 (diff review of 5495614; 3 MEDIUM, 7 LOW).** A
+> picker opened by hand while the connection fails counts as its picker, so
+> `esc` closes it for good (R4); a 5xx gets a fixed reason and a bare DNS name
+> left in any other reason is replaced, since a proxy's body can name hosts
+> (R5); an x509 name mismatch gets a fixed phrase (R5); a loaded cluster with
+> no nodes keeps `Waiting for update or no nodes found...` (R6).
+
 ## Current behavior
 
 When the context on screen cannot be reached (the API server's name does not
@@ -90,7 +97,9 @@ naming a context that does not exist (message printed on exit) and by review._
 **R4** WHEN the Overview connection's watches have reported an error for 3
 seconds without a success in between, before load, THEN the system SHALL open
 the context picker once for that connection, headed by the error's kind and
-the context's short name (`shortContext`), with a short reason (R5):
+the context's short name (`shortContext`), with a short reason (R5). A
+picker the user opened with `c` while the connection fails shows the same
+heading and counts as that connection's picker:
 
 | Kind (from the error) | Heading |
 |---|---|
@@ -119,7 +128,11 @@ persists 3 s opens it once, and more ticks after `esc` do not reopen it; a
 loaded connection with an error opens nothing; a session on the Clusters screen
 opens it only after `tab` to Overview; a session on Recommendations opens it; a
 filters panel open defers it; a starting context hidden by allow/deny opens it
-listing every context._
+listing every context; a picker opened with `c` takes the heading and stays
+closed after `esc`. `TestUnreachableThroughTheTick` drives it through
+`Update(tickMsg)` and the commands it returns; `TestStatusCarriesTheClassification`
+(pkg/client) and `TestConnStatusPassesTheClassification` (cmd) pin the
+classification from the controller to the model._
 
 **R5** WHEN the system shows a connection error's reason THEN it SHALL take
 the first line of the sanitized error, map known cases to fixed phrases, and
@@ -139,6 +152,9 @@ type names never appear.
 | `dial tcp …: connect: connection refused` | `connection refused` |
 | `Unauthorized` | `unauthorized (401)` |
 | `… EOF` | `connection closed by the server` |
+| any API status 500 or above (its body can name hosts) | `server error (<code>)` |
+| `x509: certificate is valid for …, not …` | `certificate not valid for the API server's name` |
+| other, with a bare DNS name left after `Sanitize` | the name replaced by `a name` |
 
 _Test: `// fix-unable-to-connect R5` on `TestConnErrorReason` (pkg/client), the
 rows above with real client-go error strings, plus one long unknown error cut
@@ -156,7 +172,8 @@ _Test: `// fix-unable-to-connect R6` on `TestUnreachableBodyAndIssue`
 (pkg/model): the full, compact and one-line headers and the body, with the
 issue source returning a raw `"Failed to watch" …` line throughout: before the
 error and during the grace, no issue and `Connecting to <context>…`; after the
-grace, the heading and reason in both; plus the golden screen `unreachable`._
+grace, the heading and reason in both; and a loaded cluster with no nodes
+keeps `Waiting for update or no nodes found...` (`TestLoadedEmptyClusterStillWaits`); plus the golden screen `unreachable`._
 
 **R7** WHEN a connection that had an error before load then loads THEN the
 system SHALL show it as before, without a restart (the watches keep retrying),
