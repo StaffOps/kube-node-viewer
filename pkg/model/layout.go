@@ -30,6 +30,7 @@ var (
 	// column titles of the node list
 	columnTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.AdaptiveColor{Light: "#875f00", Dark: "#ffd75f"}).Render
 	// capacity types that change what a node costs
+	onDemandStyle = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#005f5f", Dark: "#87d7af"}).Render
 	spotStyle     = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#d75f00", Dark: "#ffaf5f"}).Render
 	reservedStyle = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#af00af", Dark: "#d787d7"}).Render
 	fargateStyle  = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#005fd7", Dark: "#87afff"}).Render
@@ -48,12 +49,10 @@ var (
 )
 
 // A node's usage bar, percentage included, is at least nodeBarWidth wide and
-// grows into width the columns leave free, up to maxNodeBarWidth. Columns are
-// dropped before the bar shrinks.
-const (
-	nodeBarWidth    = 36
-	maxNodeBarWidth = 60
-)
+// grows into all the width the columns leave free, so the list ends at the
+// window's edge (wide-list-ondemand-colour D1). Columns are dropped before
+// the bar shrinks.
+const nodeBarWidth = 36
 
 // pathSeparator joins group-by values in group headings.
 const pathSeparator = " › "
@@ -713,8 +712,11 @@ func (u *UIModel) groupTable(groups []*Group, tree map[*Group]groupTree, depth i
 		for _, r := range rows {
 			priceW = max(priceW, textWidth(r.price))
 		}
-		spare := u.width - (nameW + 2 + nodesW + 2 + podsW + 2 + resW + 1) - 2 - priceW
-		barW = min(max(spare, nodeBarWidth), maxNodeBarWidth)
+		spare := u.width - (nameW + 2 + nodesW + 2 + podsW + 2 + resW + 1) - priceW
+		if priceW > 0 {
+			spare -= 2 // the gap before the price
+		}
+		barW = max(spare, nodeBarWidth)
 	}
 	out := make(map[*Group][]string, len(all))
 	for _, g := range all {
@@ -864,7 +866,7 @@ func (u *UIModel) newNodeTable(nodes []*Node, indent int) *nodeTable {
 		for _, c := range t.shown {
 			spare -= t.colW[c] + 2
 		}
-		t.barW += min(max(spare, 0), maxNodeBarWidth-nodeBarWidth)
+		t.barW += max(spare, 0)
 	}
 
 	titles := make(map[Field]string, len(t.shown))
@@ -976,6 +978,8 @@ func (u *UIModel) cell(n *Node, f Field, now time.Time) string {
 		capacity := n.CapacityType()
 		c := string(capacity)
 		switch capacity {
+		case CapacityOnDemand:
+			c = onDemandStyle(c)
 		case CapacitySpot:
 			c = spotStyle(c)
 		case CapacityReserved:

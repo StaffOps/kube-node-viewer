@@ -164,7 +164,11 @@ in [`../AGENTS.md`](../AGENTS.md); what shipped lives in
 39. [`fix-kind-azure-snapshot/`](fix-kind-azure-snapshot/) — **active**. The AKS kind integration test
     applies the store's snapshot after connecting, so it no longer fails now and then on an empty screen.
     [bugfix](fix-kind-azure-snapshot/bugfix.md) · [tasks](fix-kind-azure-snapshot/tasks.md)
-40. [`decisions/`](decisions/) — decision records (index below).
+40. [`wide-list-ondemand-colour/`](wide-list-ondemand-colour/) — **active**. On a wide window the node bars
+    take all the free width, so the list ends at the window's edge like the header; `OnDemand` in
+    sea green.
+    [requirements](wide-list-ondemand-colour/requirements.md) · [design](wide-list-ondemand-colour/design.md) · [tasks](wide-list-ondemand-colour/tasks.md)
+41. [`decisions/`](decisions/) — decision records (index below).
 
 Status values: **draft** (not reviewed) → **active** (reviewed, being
 implemented; the status line names the review, `Reviewed: <date>
