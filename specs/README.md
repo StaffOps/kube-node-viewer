@@ -164,10 +164,11 @@ in [`../AGENTS.md`](../AGENTS.md); what shipped lives in
 39. [`fix-kind-azure-snapshot/`](fix-kind-azure-snapshot/) — **active**. The AKS kind integration test
     applies the store's snapshot after connecting, so it no longer fails now and then on an empty screen.
     [bugfix](fix-kind-azure-snapshot/bugfix.md) · [tasks](fix-kind-azure-snapshot/tasks.md)
-40. [`fix-unable-to-connect/`](fix-unable-to-connect/) — **draft**. A context that cannot be reached
-    opens the context picker headed `Unable to connect`, with a short reason; client-go's errors no
-    longer print over the screen and are logged once.
-    [bugfix](fix-unable-to-connect/bugfix.md) · [tasks](fix-unable-to-connect/tasks.md)
+40. [`fix-unable-to-connect/`](fix-unable-to-connect/) — **draft**. A context that cannot be reached, or
+    whose credentials fail, opens the context picker headed by the problem (`Unable to connect to …`)
+    with a short reason; client-go's and credential plugins' output no longer print over the screen,
+    and each log line is written once.
+    [bugfix](fix-unable-to-connect/bugfix.md) · [design](fix-unable-to-connect/design.md) · [tasks](fix-unable-to-connect/tasks.md)
 41. [`decisions/`](decisions/) — decision records (index below).
 
 Status values: **draft** (not reviewed) → **active** (reviewed, being
