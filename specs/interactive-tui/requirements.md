@@ -213,6 +213,11 @@ showing how many are hidden.
 > owner asked for 50% more than the first 24) and grows into width the columns
 > leave free, up to 60. Columns are dropped before the bar shrinks.
 
+> **Corrected 2026-12-03 ([wide-list-ondemand-colour](../wide-list-ondemand-colour/requirements.md)).**
+> The 60-cell ceiling is gone: the bars take all the free width, so the list
+> ends at the window's edge; group headings with bars too. `OnDemand` is
+> drawn in sea green; Spot, Reserved and Fargate keep their colours.
+
 > **Corrected 2026-11-02.** Resizing the window (zoom) left old lines below
 > the frame, and summary and group lines could be wider than the window, so
 > they wrapped and the frame scrolled. A resize now clears the screen and every

@@ -179,14 +179,17 @@ func populateWith(m *model.UIModel, pods int, owners benchOwners) []*v1.Pod {
 	return slim
 }
 
-func newBenchUI(b *testing.B) *model.UIModel {
+func newBenchUI(b *testing.B) *model.UIModel { return newBenchUIWidth(b, 200) }
+
+// newBenchUIWidth is newBenchUI on a window width cells wide.
+func newBenchUIWidth(b *testing.B, width int) *model.UIModel {
 	style, err := model.ParseStyle("#04B575,#FFFF00,#FF0000")
 	if err != nil {
 		b.Fatal(err)
 	}
 	m := model.NewUIModel(style)
 	m.SetResources([]string{"cpu", "memory"})
-	m.Update(tea.WindowSizeMsg{Width: 200, Height: 60})
+	m.Update(tea.WindowSizeMsg{Width: width, Height: 60})
 	return m
 }
 
@@ -208,18 +211,22 @@ func BenchmarkPodEvent(b *testing.B) {
 	}
 }
 
-// BenchmarkRender is the cost of a snapshot and one frame.
+// BenchmarkRender is the cost of a snapshot and one frame, on a window 200
+// and 320 cells wide (wide-list-ondemand-colour T3: the bars take all the
+// free width).
 func BenchmarkRender(b *testing.B) {
-	for _, pods := range benchPodCounts {
-		b.Run(fmt.Sprintf("pods=%d", pods), func(b *testing.B) {
-			m := newBenchUI(b)
-			populate(m, pods)
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				m.Refresh()
-				_ = m.View()
-			}
-		})
+	for _, width := range []int{200, 320} {
+		for _, pods := range benchPodCounts {
+			b.Run(fmt.Sprintf("width=%d/pods=%d", width, pods), func(b *testing.B) {
+				m := newBenchUIWidth(b, width)
+				populate(m, pods)
+				b.ResetTimer()
+				for i := 0; i < b.N; i++ {
+					m.Refresh()
+					_ = m.View()
+				}
+			})
+		}
 	}
 }
 
