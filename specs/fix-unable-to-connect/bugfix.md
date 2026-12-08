@@ -1,6 +1,6 @@
 # Bugfix: unable-to-connect
 
-> Status: active · Reported: 2026-12-03 (owner, screenshot of a context whose API server name does not resolve) · Reviewed: 2026-12-03 (spec-refuter, two rounds; 4 HIGH, 9 MEDIUM, 12 LOW, all applied)
+> Status: shipped (v0.18.0, 2026-12-08) · Reported: 2026-12-03 (owner, screenshot of a context whose API server name does not resolve) · Reviewed: 2026-12-03 (spec-refuter, two rounds; 4 HIGH, 9 MEDIUM, 12 LOW, all applied)
 
 > **Corrected 2026-12-03 (spec-refuter review of 29053ef; 4 HIGH, 6 MEDIUM, 7
 > LOW).** Credential plugins write to fd 2 too (H1); errors are classified, not

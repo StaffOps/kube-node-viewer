@@ -161,14 +161,14 @@ in [`../AGENTS.md`](../AGENTS.md); what shipped lives in
     `contexts.deny` in `config.yaml` (with `*`) decide which contexts the pickers list;
     the tool still opens on the context it starts on, and lists everything when that one is hidden.
     [requirements](context-visibility/requirements.md) · [design](context-visibility/design.md) · [tasks](context-visibility/tasks.md)
-39. [`fix-kind-azure-snapshot/`](fix-kind-azure-snapshot/) — **active**. The AKS kind integration test
+39. [`fix-kind-azure-snapshot/`](fix-kind-azure-snapshot/) — **shipped** in v0.18.0. The AKS kind integration test
     applies the store's snapshot after connecting, so it no longer fails now and then on an empty screen.
     [bugfix](fix-kind-azure-snapshot/bugfix.md) · [tasks](fix-kind-azure-snapshot/tasks.md)
-40. [`wide-list-ondemand-colour/`](wide-list-ondemand-colour/) — **active**. On a wide window the node bars
+40. [`wide-list-ondemand-colour/`](wide-list-ondemand-colour/) — **shipped** in v0.18.0. On a wide window the node bars
     take all the free width, so the list ends at the window's edge like the header; `OnDemand` in
     sea green.
     [requirements](wide-list-ondemand-colour/requirements.md) · [design](wide-list-ondemand-colour/design.md) · [tasks](wide-list-ondemand-colour/tasks.md)
-41. [`fix-unable-to-connect/`](fix-unable-to-connect/) — **active**. A context that cannot be reached, or
+41. [`fix-unable-to-connect/`](fix-unable-to-connect/) — **shipped** in v0.18.0. A context that cannot be reached, or
     whose credentials fail, opens the context picker headed by the problem (`Unable to connect to …`)
     with a short reason; client-go's and credential plugins' output no longer print over the screen,
     and each log line is written once.

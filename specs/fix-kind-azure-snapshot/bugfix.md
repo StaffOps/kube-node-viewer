@@ -1,6 +1,6 @@
 # Bugfix: kind-azure-snapshot
 
-> Status: active · Reported: 2026-11-24 UTC (the `kind` job of three PR runs, 2026-11-18 to 2026-11-23, each passing on a rerun) · Reviewed: 2026-11-24 (spec-refuter; 4 LOW, applied)
+> Status: shipped (v0.18.0, 2026-12-08) · Reported: 2026-11-24 UTC (the `kind` job of three PR runs, 2026-11-18 to 2026-11-23, each passing on a rerun) · Reviewed: 2026-11-24 (spec-refuter; 4 LOW, applied)
 
 ## Current behavior
 
