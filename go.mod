@@ -16,12 +16,12 @@ require (
 	go.uber.org/multierr v1.11.0
 	golang.org/x/sys v0.48.0
 	golang.org/x/text v0.44.0
-	k8s.io/api v0.37.2
-	k8s.io/apimachinery v0.37.2
-	k8s.io/client-go v0.37.2
-	k8s.io/component-helpers v0.37.2
+	k8s.io/api v0.37.3
+	k8s.io/apimachinery v0.37.3
+	k8s.io/client-go v0.37.3
+	k8s.io/component-helpers v0.37.3
 	k8s.io/klog/v2 v2.140.0
-	sigs.k8s.io/karpenter v1.15.1
+	sigs.k8s.io/karpenter v1.15.2
 	sigs.k8s.io/yaml v1.6.0
 )
 
